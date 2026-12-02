@@ -11,14 +11,6 @@ Spelunkr TV Guide puts [Spelunkr](https://spelunkr.tv/)'s always-on retro channe
 ![Spelunkr TV Guide 2.1.0 splash screen](assets/splash.png)
 <p align="center"><em>The updated v2.1.0 splash screen, as packaged in the Roku ZIP.</em></p>
 
-## What's new in 2.1.0
-
-The final 2.1.0 release bundles all 39 current channel logos as verified local PNGs. Bundled artwork loads first; if a channel has no bundled PNG, its official pixel rows from the live lineup are rendered in the background and cached on the Roku. New channels in the lineup appear after it reloads (normally when the app is relaunched), even before a PNG is added to a later app build. Fallback logos fill in progressively while you browse. The splash screen shows version 2.1.0, and the directory subtitle includes the current total channel count.
-
-## What's new in 2.0.0
-
-Added **ROBOT ROLL CALL (205)**, Spelunkr's 24/7 Mystery Science Theater 3000 channel. It is included in the dial-ordered live guide and channel directory, with the official channel mark, live description, and schedule loaded from Spelunkr's lineup data. Its schedule is available from the directory like every other channel.
-
 ## Download and install
 
 ### From the Roku Channel Store
