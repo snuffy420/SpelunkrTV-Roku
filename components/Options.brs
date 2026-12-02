@@ -336,11 +336,13 @@ end sub
 ' What changed, for viewers who never see the GitHub page. Newest first.
 function whatsNewPages() as Object
     return [
-        {heading: "version 2.0.0", lines: [
-            "NEW CHANNEL · 205",
-            "ROBOT ROLL CALL is on the dial: Mystery Science Theater 3000, as it aired, all day.",
+        {heading: "version 2.1.0", lines: [
+            "LOGOS",
+            "Channel marks now use Spelunkr's official pixel artwork and matching website color renderer.",
             "",
-            "Find it in the channel directory with its live description and SCHEDULE page. Its guide, schedule, preview, quick channel list, favorites and reminders use the same live data as every other channel."]},
+            "Bundled PNGs are used first. When an icon is missing, the official live pixel artwork is rendered in the background and cached locally, so newly live channels can appear without waiting for a bundled icon.",
+            "",
+            "The splash screen now shows v2.1.0, and the directory subtitle shows the total number of channels."]},
         {heading: "version 1.9.9", lines: [
             "NEW CHANNEL",
             "COME ON DOWN is on 302: the old luck and price shows, all day, with commercials from the same era in its breaks.",
@@ -558,7 +560,7 @@ sub showAlert(item as Object)
     fitLabel(m.top.FindNode("alertChannel"), item.dial + "  " + item.name, "font:SmallBoldSystemFont", [22, 20, 18, 16], 448, 26)
     fitLabel(m.top.FindNode("alertTitle"), item.title, "font:SmallSystemFont", [22, 20, 18, 16, 14], 496, 56)
     logo = m.top.FindNode("alertLogo")
-    logo.Uri = "pkg:/images/logos/" + item.id + ".png"
+    logo.Visible = false
     m.alertOpen = true
     m.alertPanel.Visible = true
     m.alertTimer.Control = "stop"
@@ -999,7 +1001,8 @@ sub renderQuick()
             index = m.quickList[position]
             channel = m.channels[index]
             view.dial.Text = channel.dial
-            view.logo.Uri = channel.logoUri
+            view.logo.Visible = channel.logoUri <> ""
+            if channel.logoUri <> "" then view.logo.Uri = channel.logoUri
             view.star.Visible = isFavorite(channel)
             if view.name.Text <> channel.name then fitLabel(view.name, channel.name, "font:SmallBoldSystemFont", [22, 20, 18, 16, 14], 264, 28)
             playing = ""

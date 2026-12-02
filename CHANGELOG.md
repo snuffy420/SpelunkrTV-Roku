@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1.0 - November 29, 2026
+
+- Bundle all 39 current channel logos as local PNGs, generated from Spelunkr's official lineup pixel rows and verified pixel-for-pixel against the directory artwork.
+- Prefer a bundled PNG when available. For channels without a bundled logo, render the official pixel rows in the background, publish results incrementally so logos fill in as they are ready, and cache them on the Roku. New lineup channels can show their logo without waiting for a program update or bundled PNG.
+- Match logo colors to Spelunkr's website renderer, including channel-specific shades and fixed palette tokens.
+- Test the no-icon fallback and mixed bundled/fallback builds on Roku; confirmed all icons appeared and were available immediately after restart from the local cache.
+- Update the splash screen to display version 2.1.0 and show the live channel count in the directory subtitle.
+- Update the in-app What's New panel and release metadata to 2.1.0.
+
 ## 2.0.0 - November 27, 2026
 
 - Added ROBOT ROLL CALL on channel 205 to the official directory lineup. Its description, channel logo and live schedule are loaded through the same public Spelunkr data pipeline used by the other channels; it appears in the guide, directory, channel schedules, quick list, favorites and reminders.

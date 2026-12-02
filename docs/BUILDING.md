@@ -1,4 +1,4 @@
-# Building Spelunkr TV Guide 2.0.0
+# Building Spelunkr TV Guide 2.1.0
 
 ## Roku ZIP
 
@@ -8,7 +8,7 @@ Python 3.12 or newer is enough to package the app:
 python tools/package.py
 ```
 
-Output: `releases/spelunkr-tv-guide-v2.0.0-roku.zip` and its SHA-256 sidecar. The ZIP holds `manifest`, `source`, `components` and `images` at its root; SVG/GIF sources, docs and tools are left out. The version comes from `manifest`.
+Output: `releases/spelunkr-tv-guide-v2.1.0-roku.zip` and its SHA-256 sidecar. The ZIP holds `manifest`, `source`, `components` and `images` at its root; SVG/GIF sources, docs and tools are left out. The version comes from `manifest`.
 
 ## Source archive
 
@@ -28,7 +28,7 @@ This builds the Roku ZIP and a real 7z source archive, tests both, and writes ch
 python tools/build_assets.py
 ```
 
-The guide only lists channels named in `directoryIds` in `components/GuideTask.brs`, which keeps it in step with the public directory; the upstream lineup also carries internal test feeds. To add a new Spelunkr channel, add its id there, run `build_assets.py`, then package.
+The guide takes its channel entries and official logo rows from the live lineup. `build_assets.py` generates a bundled PNG for every lineup channel that has logo rows, using the public directory's color and pixel-art rules. The app uses `images/logos/<channel-id>.png` when present; if a local icon is missing, it renders the official rows from the live lineup and caches the result on the Roku. New channels can therefore show their logo before a PNG is added to a later program build. To refresh all bundled logos, run `python tools/build_assets.py`, then package. `python tools/package.dynamic.py none` creates a no-bundled-logo fallback test ZIP; `python tools/package.dynamic.py half` creates the original half-logo comparison ZIP; `python tools/package.dynamic.py mixed` bundles the first 19 current lineup logos by dial order and exercises fallback for the rest.
 
 ## Hint icons
 
@@ -90,4 +90,4 @@ Remote focus, video decoding and layout still need a Roku device.
 
 ## Shared README style
 
-The README follows the same layout as the developer's other apps: centered icon/title/tagline, download table, install, features/controls, development/license, support and contact. `assets/contact-button.svg` and `assets/bitcoin.svg` share that style.
+The README follows the same layout as the developer's other apps: centered icon/title/tagline, download table, install, features/controls, development/license, support and contact. `assets/contact-button.svg` and `assets/bitcoin.svg` share that style. The splash artwork is version-stamped from `manifest` with `python tools/build_store_icon.py --splash`; this command needs the original channel PNGs under `images/logos/`.

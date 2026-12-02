@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="LogoTask" extends="Task">
+    <interface>
+        <field id="channels" type="array" />
+        <field id="logos" type="array" alwaysNotify="true" />
+        <field id="complete" type="boolean" value="false" alwaysNotify="true" />
+        <field id="status" type="string" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/LogoTask.brs" />
+</component>

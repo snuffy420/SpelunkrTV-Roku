@@ -1,15 +1,19 @@
 <p align="center"><img src="assets/icon.png" alt="Spelunkr TV Guide icon" width="270"></p>
 <h1 align="center">Spelunkr TV Guide (Unofficial)</h1>
 <p align="center"><strong>Unofficial Roku app for the Spelunkr live channel lineup</strong></p>
-<p align="center">Scrolling live guide · Scan · Schedules &amp; reminders · Themes · Channel directory · Version 2.0.0</p>
+<p align="center">Scrolling live guide · Scan · Schedules &amp; reminders · Themes · Channel directory · Version 2.1.0</p>
 <p align="center"><strong>Now on the <a href="https://channelstore.roku.com/details/d0f119c3a7c09889197e96b29aa2ed65:4c8d28d1aa95bcad149caffdb9c9bada/unofficial-spelunkrtv-guide">Roku Channel Store</a>: install it like any other Roku app, no developer mode needed.</strong></p>
 
 > **Unofficial app.** Spelunkr TV Guide for Roku is an independent, fan-made client. It is not made, endorsed or supported by [Spelunkr](https://spelunkr.tv/). Channel names, logos, descriptions and schedules belong to Spelunkr and its sources, and are read from Spelunkr's public guide data while the app runs.
 
 Spelunkr TV Guide puts [Spelunkr](https://spelunkr.tv/)'s always-on retro channels on your TV in a printed-guide style lineup. Every channel runs on the wall clock, so tuning in joins the program where the broadcast is right now, station breaks included, just like on the website.
 
-![Spelunkr TV Guide 2.0.0 splash screen](assets/splash.png)
-<p align="center"><em>The 2.0.0 splash screen, as packaged in the Roku ZIP.</em></p>
+![Spelunkr TV Guide 2.1.0 splash screen](assets/splash.png)
+<p align="center"><em>The updated v2.1.0 splash screen, as packaged in the Roku ZIP.</em></p>
+
+## What's new in 2.1.0
+
+The final 2.1.0 release bundles all 39 current channel logos as verified local PNGs. Bundled artwork loads first; if a channel has no bundled PNG, its official pixel rows from the live lineup are rendered in the background and cached on the Roku. New channels in the lineup appear after it reloads (normally when the app is relaunched), even before a PNG is added to a later app build. Fallback logos fill in progressively while you browse. The splash screen shows version 2.1.0, and the directory subtitle includes the current total channel count.
 
 ## What's new in 2.0.0
 
@@ -29,17 +33,17 @@ Sideloading is for trying a build before it reaches the Channel Store, or for de
 
 | Package | What you get | Download |
 | --- | --- | --- |
-| **Roku ZIP** | The sideloadable app; upload this ZIP directly to your Roku | [spelunkr-tv-guide-v2.0.0-roku.zip](https://github.com/snuffy420/SpelunkrTV-Roku/releases/download/v2.0.0/spelunkr-tv-guide-v2.0.0-roku.zip) |
-| **Source 7z** | Editable BrightScript, artwork, build tools and documentation | [spelunkr-tv-guide-v2.0.0-source.7z](https://github.com/snuffy420/SpelunkrTV-Roku/releases/download/v2.0.0/spelunkr-tv-guide-v2.0.0-source.7z) |
+| **Roku ZIP** | The sideloadable app; upload this ZIP directly to your Roku | [spelunkr-tv-guide-v2.1.0-roku.zip](https://github.com/snuffy420/SpelunkrTV-Roku/releases/download/v2.1.0/spelunkr-tv-guide-v2.1.0-roku.zip) |
+| **Source 7z** | Editable BrightScript, artwork, build tools and documentation | [spelunkr-tv-guide-v2.1.0-source.7z](https://github.com/snuffy420/SpelunkrTV-Roku/releases/download/v2.1.0/spelunkr-tv-guide-v2.1.0-source.7z) |
 
-Checksums sit beside both downloads on the [release page](https://github.com/snuffy420/SpelunkrTV-Roku/releases/tag/v2.0.0). The source archive is for development; the Roku installer needs the Roku ZIP.
+Checksums sit beside both downloads on the [release page](https://github.com/snuffy420/SpelunkrTV-Roku/releases/tag/v2.1.0). The source archive is for development; the Roku installer needs the Roku ZIP.
 
 ### Sideload on Roku
 
 1. Enable Developer Mode: press **Home** three times, **Up** twice, then **Right, Left, Right, Left, Right**. Follow the TV prompts, set an installer password, and note the Roku IP address.
 2. From a computer on the same network, open `http://ROKU_IP` in your browser.
 3. Sign in as `rokudev` using your installer password.
-4. Select **Upload**, choose `spelunkr-tv-guide-v2.0.0-roku.zip`, then select **Install**.
+4. Select **Upload**, choose `spelunkr-tv-guide-v2.1.0-roku.zip`, then select **Install**.
 5. Open **Spelunkr TV Guide (Unofficial)**. Reinstalling replaces the existing sideloaded app. A sideloaded copy and the Channel Store copy are separate apps.
 
 See [Roku's developer setup](https://developer.roku.com/docs/developer-program/getting-started/developer-setup.md) for the official instructions.
@@ -98,7 +102,7 @@ The same screen appears on its own for a few SATURDAY MORNING tapes the Roku pla
 
 ### Channel directory
 
-Press **Options (\*)** in the guide to open the directory: every channel in dial order with its description, tape and hour counts, and what is on it right now. NOW PLAYING follows the live schedule. Each card has **TUNE IN**, which plays the channel full screen, **VIEW CHANNEL**, which takes you to it in the guide, and **SCHEDULE**.
+Press **Options (\*)** in the guide to open the directory: its subtitle shows the total number of channels, followed by every channel in dial order with its description, tape and hour counts, and what is on it right now. NOW PLAYING follows the live schedule. Each card has **TUNE IN**, which plays the channel full screen, **VIEW CHANNEL**, which takes you to it in the guide, and **SCHEDULE**.
 
 ![The channel directory](assets/screenshots/directory.jpg)
 
@@ -146,7 +150,7 @@ On Roku TVs, **\*** during full-screen video opens the TV's own picture settings
 
 ## Live data
 
-The lineup, schedules and program details load from Spelunkr's public guide data each time the app opens. Listings from the last hour or so are kept on the Roku, so the guide fills in at once on a relaunch and then refreshes from the live data in the background. While it runs, the app checks Spelunkr's small `live.json` once a minute and loads the lineup again only when Spelunkr publishes a change, as Spelunkr asks of TV apps; it identifies itself as `spelunkr-roku/<version>`. Video plays from Internet Archive. New channels on Spelunkr appear in the app once they are added to its channel list and logo set; see [Building](docs/BUILDING.md). The app does not host, record or modify video.
+The lineup, schedules and program details load from Spelunkr's public guide data each time the app opens. Listings from the last hour or so are kept on the Roku, so the guide fills in at once on a relaunch and then refreshes from the live data in the background. While it runs, the app checks Spelunkr's small `live.json` once a minute and loads the lineup again only when Spelunkr publishes a change, as Spelunkr asks of TV apps; it identifies itself as `spelunkr-roku/<version>`. Video plays from Internet Archive. A newly published channel is included when the lineup is next loaded (normally on app launch); its logo works from the pixel rows in that same response without waiting for a bundled PNG. See [Building](docs/BUILDING.md). The app does not host, record or modify video.
 
 Playback depends on the program's current Internet Archive file. A stream downloads its index before the picture appears; the static and `TUNING IN` timer cover that wait, which can take most of a minute on the longest tapes, and `NO SIGNAL` means the stream failed after retries.
 

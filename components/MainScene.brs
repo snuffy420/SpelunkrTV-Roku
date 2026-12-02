@@ -27,6 +27,7 @@ sub init()
     m.directory = m.top.FindNode("directory")
     m.directoryCards = m.top.FindNode("directoryCards")
     m.directoryPage = m.top.FindNode("directoryPage")
+    m.directorySubtitle = m.top.FindNode("directorySubtitle")
     m.directoryOpen = false
     m.dirIndex = 0
     m.dirButton = 0
@@ -116,6 +117,7 @@ sub init()
     ' in the top row (Scan rolls the same list).
     m.rowTop = 0
     m.rowChannel = []
+    m.logoTask = invalid
     m.requestedTop = -1
     m.lastRequestSec = 0
     m.fullscreen = false
@@ -428,9 +430,96 @@ sub onGuideReady()
     m.weatherStartTimer.Control = "start"
     showChannel(startChannelIndex(), true)
     requestSchedules()
+    startLogoTask()
     m.lastInputSec = currentEpochSeconds()
     signalLaunchComplete()
     if m.pendingDeepLink <> invalid then applyDeepLink()
+end sub
+
+' Resolve bundled channel icons first, then generate/cache missing marks in a
+' background task. Lineup and schedules stay usable while fallback logos render.
+sub startLogoTask()
+    if m.logoTask <> invalid then m.logoTask.Control = "STOP"
+    requests = []
+    for each channel in m.channels
+        requests.Push({id: channel.id, logoData: channel.logoData})
+    end for
+    if requests.Count() = 0
+        for each channel in m.channels
+            if channel.DoesExist("logoData") then channel.Delete("logoData")
+        end for
+        return
+    end if
+    m.logoTask = CreateObject("roSGNode", "LogoTask")
+    m.logoTask.channels = requests
+    m.logoTask.ObserveField("logos", "onLogoTaskLogos")
+    m.logoTask.ObserveField("complete", "onLogoTaskComplete")
+    m.logoTask.Control = "RUN"
+end sub
+
+sub onLogoTaskLogos(event as Object)
+    if m.logoTask = invalid then return
+    applyLogoResults(event.GetData())
+end sub
+
+sub onLogoTaskComplete()
+    if m.logoTask = invalid or not m.logoTask.complete then return
+    ' Apply the final snapshot too, in case its field notification arrived after
+    ' the completion notification on this device.
+    applyLogoResults(m.logoTask.logos)
+    for each channel in m.channels
+        if channel.DoesExist("logoData") then channel.Delete("logoData")
+    end for
+    m.logoTask.UnobserveField("logos")
+    m.logoTask.UnobserveField("complete")
+    m.logoTask = invalid
+end sub
+
+sub applyLogoResults(results as Dynamic)
+    if type(results) <> "roArray" then return
+    changed = false
+    for each result in results
+        if type(result) = "roAssociativeArray" and m.channelIndexById.DoesExist(result.id)
+            channel = m.channels[m.channelIndexById[result.id]]
+            if channel.logoUri <> result.uri
+                channel.logoUri = result.uri
+                changed = true
+            end if
+            if channel.DoesExist("logoData") then channel.Delete("logoData")
+        end if
+    end for
+    if not changed then return
+
+    ' Refresh every visible surface after each incremental batch; future pages
+    ' read the already-resolved URI when renderGuideRows/renderDirectory runs.
+    for slot = 0 to m.rowViews.Count() - 1
+        if slot < m.rowChannel.Count()
+            index = m.rowChannel[slot]
+            if index >= 0 and index < m.channels.Count()
+                logo = m.channels[index].logoUri
+                m.rowViews[slot].logo.Visible = logo <> ""
+                if logo <> "" and m.rowViews[slot].logo.Uri <> logo then m.rowViews[slot].logo.Uri = logo
+            end if
+        end if
+    end for
+    if m.currentIndex >= 0 and m.currentIndex < m.channels.Count()
+        logo = m.channels[m.currentIndex].logoUri
+        m.channelLogo.Visible = logo <> ""
+        if logo <> "" and m.channelLogo.Uri <> logo then m.channelLogo.Uri = logo
+        m.playerLogo.Visible = logo <> ""
+        if logo <> "" and m.playerLogo.Uri <> logo then m.playerLogo.Uri = logo
+    end if
+    if m.dirRenderedPage >= 0
+        for slot = 0 to 3
+            index = m.dirRenderedPage * 4 + slot
+            if index < m.channels.Count()
+                logo = m.channels[index].logoUri
+                m.dirViews[slot].logo.Visible = logo <> ""
+                if logo <> "" and m.dirViews[slot].logo.Uri <> logo then m.dirViews[slot].logo.Uri = logo
+            end if
+        end for
+    end if
+    if m.quickOpen then renderQuick()
 end sub
 
 ' Certification 3.2: fired once, when the guide is usable (or shows its load error).
@@ -521,7 +610,8 @@ sub showChannel(index as Integer, preview as Boolean)
     channelThemeFor(channel)
     showChannelOsd(channel)
     if m.fullscreen then rememberLastChannel(channel)
-    m.channelLogo.Uri = channel.logoUri
+    m.channelLogo.Visible = channel.logoUri <> ""
+    if channel.logoUri <> "" then m.channelLogo.Uri = channel.logoUri
     m.channelName.Text = channel.name
     updateProgramInfo(channel)
     if m.scanOn <> true
@@ -645,7 +735,8 @@ sub fillRow(slot as Integer, channelIndex as Integer)
     placeRow(view, slot)
     if channelIndex >= 0
         channel = m.channels[channelIndex]
-        view.logo.Uri = channel.logoUri
+        view.logo.Visible = channel.logoUri <> ""
+        if channel.logoUri <> "" then view.logo.Uri = channel.logoUri
         view.dial.Text = channel.dial
         view.dialShadow.Text = channel.dial
         view.name.Text = channel.name
@@ -2015,7 +2106,8 @@ end sub
 sub renderPlaybackBanner()
     channel = m.channels[m.currentIndex]
     m.playerChannel.Text = "CH " + channel.dial + "  ·  " + channel.name
-    if m.playerLogo.Uri <> channel.logoUri then m.playerLogo.Uri = channel.logoUri
+    m.playerLogo.Visible = channel.logoUri <> ""
+    if channel.logoUri <> "" and m.playerLogo.Uri <> channel.logoUri then m.playerLogo.Uri = channel.logoUri
     program = playingProgram(channel)
     if m.behind <> invalid then m.playerChannel.Text = m.playerChannel.Text + "  ·  " + behindLabel()
     if program <> invalid
@@ -2577,6 +2669,7 @@ sub openDirectory()
     m.dirButton = 0
     m.dirRenderedPage = -1
     m.guideFront.Visible = false
+    m.directorySubtitle.Text = m.channels.Count().ToStr() + " CHANNELS  ·  every channel in dial order, and what's on each one right now."
     m.directory.Visible = true
     renderDirectory()
 end sub
@@ -2599,7 +2692,8 @@ sub renderDirectory()
                 channel = m.channels[channelIndex]
                 view.dial.Text = channel.dial
                 view.dialShadow.Text = channel.dial
-                view.logo.Uri = channel.logoUri
+                view.logo.Visible = channel.logoUri <> ""
+                if channel.logoUri <> "" then view.logo.Uri = channel.logoUri
                 view.star.Visible = isFavorite(channel)
                 view.name.Text = channel.name
                 view.family.Text = channel.family
