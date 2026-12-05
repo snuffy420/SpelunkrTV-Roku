@@ -46,10 +46,10 @@ See [Roku's developer setup](https://developer.roku.com/docs/developer-program/g
 
 Classic is the default theme. Weather is off until you opt in under Options, so the guide opens without a weather header. The guide shows three hours of listings for eight channels at a time. A yellow line marks live time, half an hour into the window, while listings move left with the broadcast. Up/Down change channels while preserving the approximate time in focus; Left/Right move between programs and pan the timeline as needed; REW/FF page eight channel rows without skipping time. OK tunes the currently airing focused program; other listings open their description and reminder actions. The channel list wraps continuously.
 
-The guide also has a 4:3 live preview behind animated static, a **STAND BY** loading card, current and upcoming program details, and favorite stars. The preview is omitted from the screenshot below because the available capture displayed a temporary blue preview artifact; the listings and footer are shown in Classic.
+The guide also has a 4:3 live preview behind animated static, a **STAND BY** loading card, current and upcoming program details, and favorite stars. The full-frame Classic guide capture below is from the prepared v2.1.9 Store-art set. Weather is visible in this capture; weather is optional and off by default, and no location value is shown.
 
-![Classic guide listings and remote hints](assets/screenshots/guide-classic-schedule.jpg)
-<p align="center"><em>Classic schedule and BROWSE hints. The header and preview are cropped from this device capture.</em></p>
+![Full-frame Classic guide, version 2.1.9](assets/store/v2.1.9/screenshot-1-classic-guide.png)
+<p align="center"><em>Classic guide in the prepared v2.1.9 screenshot set (1920×1080).</em></p>
 
 
 ### Scan
@@ -110,17 +110,9 @@ Press **Replay** in the guide (the **OPTIONS** button) for:
 
 
 
-#### Guide screenshots
+#### Theme screenshot coverage
 
-The Classic capture is a 2.1.9 device screenshot. The Glass and Spelunkr Neon guide views below are existing guide artwork included in the repository, not new 2.1.9 device captures. No verified guide captures for Neon, Christmas or Channel Color were available in the 2.1.9 screenshot set, so directory and theme-picker images are not presented as guide screenshots.
-
-| Classic (default) | Glass |
-| --- | --- |
-| ![Classic guide listings and remote hints](assets/screenshots/guide-classic-schedule.jpg) | ![Glass theme guide](assets/store/screenshot-2-guide-glass.png) |
-
-| Spelunkr Neon |
-| --- |
-| ![Spelunkr Neon theme guide](assets/store/screenshot-1-guide-spelunkr-neon.png) |
+The full-frame Classic guide screenshot above is the verified guide image in the prepared v2.1.9 set. Verified 2.1.9 guide captures for Glass, Neon, Spelunkr Neon, Christmas and Channel Color are not available here, so this README does not substitute directory or theme-picker views for guide screenshots.
 
 #### Directory examples
 
