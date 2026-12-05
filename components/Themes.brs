@@ -14,6 +14,7 @@ function themeList() as Object
         {id: "glass", name: "Glass", note: "frosted 3D panels"},
         {id: "neon", name: "Neon", note: "glowing outlines"},
         {id: "afterglow", name: "Spelunkr Neon", note: "orange and blue glow"},
+        {id: "christmas", name: "Christmas", note: "evergreen, glowing lights and snow"},
         {id: "channel", name: "Channel Color", note: "follows each channel"}
     ]
 end function
@@ -49,6 +50,22 @@ function themeColors(id as String) as Object
             "FFD74055": "F8FF3A55", "6A70FFFF": "33F0FFFF", "2B2FC5FF": "0E5E6CFF", "0A1041FF": "33F0FF0C", "1B2869FF": "33F0FF1C", "FFFFFEFF": "000000FF",
             "D2640EFF": "FF3FD0C8", "B0480BFF": "FF3FD090", "E0700EFF": "FF6FDCFF", "FFE22FFF": "FFFFFFFF"
         }
+    else if id = "christmas"
+        ' Deep evergreen surfaces, cranberry focus and warm white/gold accents.
+        return {
+            "1B2868FF": "0B2A1FFF", "0A1040FF": "06170FFF", "344A91FF": "24583AFF", "A64310FF": "B52D45FF",
+            "060B1EFF": "030B08FF", "060B1ECC": "030B08D8", "4A5AAAFF": "1A4B31FF", "2A3580FF": "3E8055FF",
+            "FFD740FF": "F5D78EFF", "FFD740E6": "F5D78EFF", "FFE22EFF": "FFF0C2FF", "00CCDDEE": "A9DDB8FF",
+            "E8EAF0FF": "F4F5F0FF", "C7D2F2FF": "C7D9CBFF", "7788BB66": "D7E8D933", "7788BB33": "D7E8D91A",
+            "00000048": "00000058", "2B2FC4FF": "237044FF", "2226A0FF": "174D32FF", "D2640FFF": "B52D45FF",
+            "B0480AFF": "8C2035FF", "14153AFF": "071A11FF", "3157A5FF": "3A8052FF", "1F2A6BFF": "0A2117FF",
+            "99A3CCFF": "BFD5C4FF", "B9B0E8FF": "F5C1A9FF", "B8500EFF": "A92A40FF", "E0700FFF": "D44755FF",
+            "4A50F0FF": "4E9963FF", "FFF6A0FF": "FFF0C2FF", "07112BEE": "06130FE8", "07112BF4": "06130FF6",
+            "07112BFF": "06130FFF", "27334FFF": "274535FF", "000000FF": "020705FF", "1A0B4BFF": "092016FF",
+            "FFD74055": "F5D78E66", "6A70FFFF": "A9DDB8FF", "2B2FC5FF": "28683FFF", "0A1041FF": "0A2117FF",
+            "1B2869FF": "0B2A1FFF", "FFFFFEFF": "07150EFF", "D2640EFF": "D44755FF", "B0480BFF": "A92A40FF",
+            "E0700EFF": "F06A68FF", "FFE22FFF": "FFF7E6FF"
+        }
     else if id = "afterglow"
         ' Spelunkr Neon: near-black, Spelunkr's orange for what's live and lit,
         ' its blue for outlines and listings.
@@ -70,7 +87,7 @@ function themeColors(id as String) as Object
 end function
 
 function themeImages(id as String) as Object
-    if id = "glass" or id = "neon" or id = "afterglow" or id = "channel"
+    if id = "glass" or id = "neon" or id = "afterglow" or id = "christmas" or id = "channel"
         return {"guide-background.png": "themes/" + id + "-background.png", "header-gradient.png": "themes/" + id + "-header.png"}
     end if
     return {}
@@ -123,6 +140,7 @@ sub applyTheme(id as String)
     themeWalk(m.top)
     themeFrames()
     themeBackdropTint()
+    themeSeasonalEffects()
     ' Flat 3 px panel edges belong to Classic and Channel Color (they take the
     ' channel's colour); the other themes draw rounded frames.
     classic = id = "classic" or id = "channel"
@@ -339,6 +357,41 @@ sub themeFrames()
             frame.Visible = true
         end if
     end for
+end sub
+
+sub themeSeasonalEffects()
+    if m.christmasSnowAnim = invalid
+        m.christmasSnowAnim = CreateObject("roSGNode", "Animation")
+        m.christmasSnowAnim.Duration = 72
+        m.christmasSnowAnim.Repeat = true
+        m.christmasSnowAnim.EaseFunction = "linear"
+        drift = m.christmasSnowAnim.CreateChild("Vector2DFieldInterpolator")
+        drift.Key = [0.0, 1.0]
+        drift.KeyValue = [[0, 0], [0, 720]]
+        drift.FieldToInterp = "christmasSnowLayer.translation"
+        m.top.AppendChild(m.christmasSnowAnim)
+    end if
+    updateChristmasSnowVisibility()
+end sub
+
+sub updateChristmasSnowVisibility()
+    snow = m.christmasSnowLayer
+    if snow = invalid then return
+    visible = m.themeId = "christmas" and not m.fullscreen and not m.directoryOpen
+    snow.Visible = visible
+    if m.christmasSnowAnim <> invalid
+        if visible
+            if m.christmasSnowAnim.State <> "running"
+                m.christmasSnowNear.Translation = [0, 0]
+                m.christmasSnowOffset.Translation = [0, -720]
+                m.christmasSnowAnim.Control = "start"
+            end if
+        else
+            m.christmasSnowAnim.Control = "stop"
+            m.christmasSnowNear.Translation = [0, 0]
+            m.christmasSnowOffset.Translation = [0, -720]
+        end if
+    end if
 end sub
 
 function themeName(id as String) as String

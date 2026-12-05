@@ -4,6 +4,19 @@
 ' gold star sits on their logo in the guide, the directory and the quick list,
 ' and Left/Right in the quick list switch between all channels and favorites.
 
+' Show Christmas once for installs that have not seen its introduction yet,
+' even when they already have a saved theme. The shown marker is kept across
+' upgrades so a later update never switches a viewer's chosen theme back.
+sub initSeasonalThemeIntro()
+    version = CreateObject("roAppInfo").GetVersion()
+    if loadSetting("christmasIntroShown", "") <> "1"
+        saveSetting("theme", "christmas")
+        saveSetting("christmasIntroShown", "1")
+        saveSetting("christmasIntroVersion", version)
+    end if
+    saveSetting("lastAppVersion", version)
+end sub
+
 function settingList() as Object
     return [
         {id: "startOn", label: "Start on", fallback: "last", choices: [{v: "last", t: "LAST CHANNEL"}, {v: "favorite", t: "FIRST FAVORITE"}, {v: "first", t: "FIRST CHANNEL"}]},

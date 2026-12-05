@@ -135,6 +135,39 @@
             </Group>
         </Group>
 
+        <!-- Falling snow for the Christmas theme. Two reused rows keep the slow
+             snowfall seamless; directory and playback UI remain above this overlay. -->
+        <Group id="christmasSnowLayer" visible="false">
+            <Group id="christmasSnowNear">
+                <Poster uri="pkg:/images/themes/christmas-snow.png" translation="[82,134]" width="20" height="20" opacity="0.60" />
+                <Poster uri="pkg:/images/themes/christmas-snow.png" translation="[263,291]" width="16" height="16" opacity="0.48" />
+                <Poster uri="pkg:/images/themes/christmas-snow.png" translation="[482,102]" width="18" height="18" opacity="0.54" />
+                <Poster uri="pkg:/images/themes/christmas-snow.png" translation="[701,247]" width="14" height="14" opacity="0.42" />
+                <Poster uri="pkg:/images/themes/christmas-snow.png" translation="[911,163]" width="20" height="20" opacity="0.54" />
+                <Poster uri="pkg:/images/themes/christmas-snow.png" translation="[1142,314]" width="16" height="16" opacity="0.48" />
+                <Poster uri="pkg:/images/themes/christmas-snow.png" translation="[125,494]" width="14" height="14" opacity="0.44" />
+                <Poster uri="pkg:/images/themes/christmas-snow.png" translation="[371,604]" width="18" height="18" opacity="0.50" />
+                <Poster uri="pkg:/images/themes/christmas-snow.png" translation="[608,448]" width="16" height="16" opacity="0.43" />
+                <Poster uri="pkg:/images/themes/christmas-snow.png" translation="[822,566]" width="14" height="14" opacity="0.48" />
+                <Poster uri="pkg:/images/themes/christmas-snow.png" translation="[1036,432]" width="18" height="18" opacity="0.50" />
+                <Poster uri="pkg:/images/themes/christmas-snow.png" translation="[1180,598]" width="14" height="14" opacity="0.42" />
+            </Group>
+            <Group id="christmasSnowOffset" translation="[0,-720]">
+                <Poster uri="pkg:/images/themes/christmas-snow.png" translation="[82,134]" width="20" height="20" opacity="0.60" />
+                <Poster uri="pkg:/images/themes/christmas-snow.png" translation="[263,291]" width="16" height="16" opacity="0.48" />
+                <Poster uri="pkg:/images/themes/christmas-snow.png" translation="[482,102]" width="18" height="18" opacity="0.54" />
+                <Poster uri="pkg:/images/themes/christmas-snow.png" translation="[701,247]" width="14" height="14" opacity="0.42" />
+                <Poster uri="pkg:/images/themes/christmas-snow.png" translation="[911,163]" width="20" height="20" opacity="0.54" />
+                <Poster uri="pkg:/images/themes/christmas-snow.png" translation="[1142,314]" width="16" height="16" opacity="0.48" />
+                <Poster uri="pkg:/images/themes/christmas-snow.png" translation="[125,494]" width="14" height="14" opacity="0.44" />
+                <Poster uri="pkg:/images/themes/christmas-snow.png" translation="[371,604]" width="18" height="18" opacity="0.50" />
+                <Poster uri="pkg:/images/themes/christmas-snow.png" translation="[608,448]" width="16" height="16" opacity="0.43" />
+                <Poster uri="pkg:/images/themes/christmas-snow.png" translation="[822,566]" width="14" height="14" opacity="0.48" />
+                <Poster uri="pkg:/images/themes/christmas-snow.png" translation="[1036,432]" width="18" height="18" opacity="0.50" />
+                <Poster uri="pkg:/images/themes/christmas-snow.png" translation="[1180,598]" width="14" height="14" opacity="0.42" />
+            </Group>
+        </Group>
+
         <!-- Channel directory: mirrors spelunkr.tv/directory, two cards across, two
              rows per page. Card nodes are built once in buildDirectoryCards(). -->
         <Group id="directory" visible="false">
@@ -194,6 +227,32 @@
             <Label id="sheetBody" text="" translation="[28,108]" width="884" height="436" wrap="true" font="font:SmallSystemFont" color="0xE8EAF0FF" visible="false" />
             <Label id="sheetPage" text="" translation="[640,558]" width="272" height="30" horizAlign="right" vertAlign="center" font="font:SmallestSystemFont" color="0x00CCDDEE" />
             <Group id="sheetHints" translation="[28,558]" />
+        </Group>
+
+        <!-- Details for the program focused in the main guide. OK opens this
+             directly from a guide cell; future programs can be reminded here. -->
+        <Group id="programDetail" translation="[50,440]" visible="false">
+            <Rectangle width="1180" height="246" color="0x07112BF5" />
+            <Rectangle width="1180" height="3" color="0xFFD740FF" />
+            <Label id="detailTitle" text="" translation="[24,14]" width="840" height="42" font="font:LargeSystemFont" color="0xFFFFFFFF" />
+            <Label id="detailMeta" text="" translation="[24,58]" width="840" height="26" font="font:SmallBoldSystemFont" color="0x00CCDDEE" />
+            <Label id="detailDescription" text="" translation="[24,91]" width="840" height="100" wrap="true" maxLines="4" font="font:SmallSystemFont" color="0xE8EAF0FF" />
+            <Group id="detailRemind" translation="[900,16]">
+                <Rectangle id="detailRemindGlow" width="252" height="48" color="0xFFD74055" />
+                <Rectangle id="detailRemindFace" translation="[3,3]" width="246" height="42" color="0x2B2FC5FF" />
+                <Label id="detailRemindText" text="REMIND ME" translation="[3,3]" width="246" height="42" horizAlign="center" vertAlign="center" font="font:SmallBoldSystemFont" color="0xFFFFFFFF" />
+            </Group>
+            <Group id="detailWatch" translation="[900,76]">
+                <Rectangle id="detailWatchGlow" width="252" height="48" color="0xFFD74055" />
+                <Rectangle id="detailWatchFace" translation="[3,3]" width="246" height="42" color="0x2B2FC5FF" />
+                <Label id="detailWatchText" text="WATCH CHANNEL" translation="[3,3]" width="246" height="42" horizAlign="center" vertAlign="center" font="font:SmallBoldSystemFont" color="0xFFFFFFFF" />
+            </Group>
+            <Group id="detailClose" translation="[900,136]">
+                <Rectangle id="detailCloseGlow" width="252" height="48" color="0xFFD74055" />
+                <Rectangle id="detailCloseFace" translation="[3,3]" width="246" height="42" color="0x2B2FC5FF" />
+                <Label id="detailCloseText" text="CLOSE" translation="[3,3]" width="246" height="42" horizAlign="center" vertAlign="center" font="font:SmallBoldSystemFont" color="0xFFFFFFFF" />
+            </Group>
+            <Group id="programDetailHints" translation="[24,207]" />
         </Group>
 
         <!-- ZIP code number pad for the weather (Options > Weather; keys built in Settings.brs). -->

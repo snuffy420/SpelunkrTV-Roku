@@ -26,7 +26,7 @@ sub initOptions()
         right.HorizAlign = "right"
         m.sheetRowViews.Push({left: left, text: text, right: right})
     end for
-    buildHintRow("sheetHints", [{icons: ["dpad-updown"], text: "CHOOSE"}, {icons: ["ok"], text: "SELECT"}, {icons: ["back"], text: "BACK"}])
+    buildHintRow("sheetHints", [{icons: ["dpad-updown"], text: "BROWSE"}, {icons: ["ok"], text: "SELECT"}, {icons: ["back"], text: "BACK"}])
     buildScheduleViews()
 
     m.quickPanel = m.top.FindNode("quickPanel")
@@ -258,6 +258,7 @@ sub sheetAction(item as Object)
     else if Left(action, 6) = "theme:"
         id = Mid(action, 7)
         saveSetting("theme", id)
+        if id = "christmas" then saveSetting("christmasIntroShown", "1")
         applyTheme(id)
         index = m.sheetIndex
         openThemeSheet()
@@ -336,6 +337,14 @@ end sub
 ' What changed, for viewers who never see the GitHub page. Newest first.
 function whatsNewPages() as Object
     return [
+        {heading: "version 2.1.9", lines: [
+            "GUIDE BROWSING",
+            "Move through channels and listings while keeping your place in the live schedule. OK tunes the currently airing program or opens details and reminder actions for other listings. The highlighted program is the focus; there is no extra cursor line.",
+            "",
+            "CHRISTMAS THEME",
+            "A festive evergreen-and-cranberry palette, softly glowing red, green and warm-white lights, and gently falling snow. The introduction is shown once, respects saved theme choices, and never switches your theme back later. Christmas remains available in the theme picker.",
+            "",
+            "Directional remote hints now say BROWSE."]},
         {heading: "version 2.1.0", lines: [
             "LOGOS",
             "Channel marks now use Spelunkr's official pixel artwork and matching website color renderer.",
@@ -353,7 +362,7 @@ function whatsNewPages() as Object
             "Press Replay in the guide (the OPTIONS button) for themes, favorites, settings, reminders, this list and About Spelunkr.",
             "",
             "THEMES",
-            "Pick how the guide looks: Classic, Glass (frosted 3D panels in Spelunkr's colours), Neon (glowing outlines), Spelunkr Neon (orange and blue glow) or Channel Color, which fades to each channel's own colour as you move. Your choice is remembered.",
+            "Pick how the guide looks: Classic, Glass (frosted panels), Neon, Spelunkr Neon, Christmas (evergreen, glowing lights and falling snow) or Channel Color. Your choice is remembered.",
             "",
             "CHANNEL SCHEDULES",
             "Every card in the directory (*) has a SCHEDULE button with the channel's next 24 hours, in your time."]},

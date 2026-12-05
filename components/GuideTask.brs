@@ -165,9 +165,14 @@ sub workerReplaceQueue(entries as Dynamic)
     for each key in m.inFlight.Keys()
         keep = m.inFlight[key].entry.kind <> "manifest"
         if not keep
+            running = m.inFlight[key].entry
             for each entry in entries
-                if entry.priority and entry.id = m.inFlight[key].entry.id
-                    keep = true
+                if entry.priority and entry.id = running.id
+                    requestedEnd = 0
+                    runningEnd = 0
+                    if entry.untilSec <> invalid then requestedEnd = entry.untilSec
+                    if running.untilSec <> invalid then runningEnd = running.untilSec
+                    if runningEnd >= requestedEnd then keep = true
                     exit for
                 end if
             end for
@@ -185,15 +190,24 @@ sub workerReplaceQueue(entries as Dynamic)
     end for
     m.queue = []
     for each entry in entries
-        if not workerIsInFlight(entry.id) then m.queue.Push(entry)
+        if not workerIsInFlight(entry.id, entry.kind) and not workerIsQueued(entry.id, entry.kind) then m.queue.Push(entry)
     end for
-    m.queue.Append(waitingDetails)
+    for each entry in waitingDetails
+        if not workerIsInFlight(entry.id, entry.kind) and not workerIsQueued(entry.id, entry.kind) then m.queue.Push(entry)
+    end for
 end sub
 
-function workerIsInFlight(channelId as String) as Boolean
+function workerIsInFlight(channelId as String, kind as String) as Boolean
     for each key in m.inFlight
         request = m.inFlight[key]
-        if request.entry.kind = "manifest" and request.entry.id = channelId then return true
+        if request.entry.kind = kind and request.entry.id = channelId then return true
+    end for
+    return false
+end function
+
+function workerIsQueued(channelId as String, kind as String) as Boolean
+    for each entry in m.queue
+        if entry.kind = kind and entry.id = channelId then return true
     end for
     return false
 end function
@@ -273,8 +287,9 @@ sub workerHandleResponse(event as Object)
                     now.ToLocalTime()
                     hourStartSec = nowSec - now.GetMinutes() * 60 - now.GetSeconds()
                     windowEndSec = hourStartSec + 21600
+                    if entry.untilSec <> invalid and entry.untilSec > windowEndSec then windowEndSec = entry.untilSec
                     ' From an hour before this hour: the guide shows half an hour of
-                    ' past and REW can look back to the start of the previous hour.
+                    ' past and can draw programs already in progress at the left edge.
                     windowStartSec = hourStartSec - 3600
                     ' A delayed viewer needs listings from before this hour (up to a day).
                     if entry.fromSec <> invalid
@@ -361,8 +376,9 @@ function workerUseCachedSchedule(entry as Object) as Boolean
     nowSec = now.AsSeconds()
     now.ToLocalTime()
     hourStartSec = nowSec - now.GetMinutes() * 60 - now.GetSeconds()
-    ' Must cover the half hour of past on screen and four and a half hours ahead.
+    ' Must cover the half hour of past on screen and the requested future horizon.
     if cached.windowStartSec > nowSec - 2400 or cached.windowEndSec < hourStartSec + 16200 then return false
+    if entry.untilSec <> invalid and cached.windowEndSec < entry.untilSec then return false
     result = cached.result
     if type(result) <> "roAssociativeArray" or type(result.events) <> "roArray" then return false
     workerEmit(result)
@@ -843,7 +859,7 @@ function spelunkrItem(item as Object, index as Integer) as Object
     fileStart = 0
     if item.inS <> invalid then fileStart = Int(Val(spelunkrText(item.inS)))
     if fileStart < 0 then fileStart = 0
-    return {kind: "video", index: index, title: title, description: Left(spelunkrText(item.description), 240), year: spelunkrText(item.year), url: url, streamFormat: streamFormat, inS: fileStart, moov: spelunkrWhole(item.moov)}
+    return {kind: "video", index: index, title: title, description: Left(spelunkrText(item.description), 240), series: spelunkrFirstText(item, ["series", "seriesTitle", "show", "showTitle"]), year: spelunkrText(item.year), url: url, streamFormat: streamFormat, inS: fileStart, moov: spelunkrWhole(item.moov)}
 end function
 
 function spelunkrWhole(value as Dynamic) as Integer

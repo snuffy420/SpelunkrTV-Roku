@@ -15,6 +15,9 @@ sub init()
     m.breakText = m.top.FindNode("breakText")
     m.guideBack = m.top.FindNode("guideBack")
     m.guideFront = m.top.FindNode("guideFront")
+    m.christmasSnowLayer = m.top.FindNode("christmasSnowLayer")
+    m.christmasSnowNear = m.top.FindNode("christmasSnowNear")
+    m.christmasSnowOffset = m.top.FindNode("christmasSnowOffset")
     m.headerRule = m.top.FindNode("headerRule")
     m.previewEdge = m.top.FindNode("previewEdge")
     m.previewInfoEdge = m.top.FindNode("previewInfoEdge")
@@ -43,6 +46,20 @@ sub init()
     m.idlePaused = false
     ' Play/Pause in full screen. A paused video lets the Roku screensaver start.
     m.userPaused = false
+    m.programDetail = m.top.FindNode("programDetail")
+    m.programDetailOpen = false
+    m.detailTitle = m.top.FindNode("detailTitle")
+    m.detailMeta = m.top.FindNode("detailMeta")
+    m.detailDescription = m.top.FindNode("detailDescription")
+    m.detailButtons = [
+        {group: m.top.FindNode("detailRemind"), glow: m.top.FindNode("detailRemindGlow"), face: m.top.FindNode("detailRemindFace"), label: m.top.FindNode("detailRemindText")},
+        {group: m.top.FindNode("detailWatch"), glow: m.top.FindNode("detailWatchGlow"), face: m.top.FindNode("detailWatchFace"), label: m.top.FindNode("detailWatchText")},
+        {group: m.top.FindNode("detailClose"), glow: m.top.FindNode("detailCloseGlow"), face: m.top.FindNode("detailCloseFace"), label: m.top.FindNode("detailCloseText")}
+    ]
+    m.detailActionIndex = 0
+    m.detailChannelIndex = -1
+    m.detailEvent = invalid
+    buildHintRow("programDetailHints", [{icons: ["dpad-updown"], text: "BROWSE"}, {icons: ["ok"], text: "SELECT"}, {icons: ["back"], text: "CLOSE"}])
     m.nowTitle = m.top.FindNode("nowTitle")
     m.nowDescription = m.top.FindNode("nowDescription")
     m.nowMeta = m.top.FindNode("nowMeta")
@@ -117,6 +134,12 @@ sub init()
     ' in the top row (Scan rolls the same list).
     m.rowTop = 0
     m.rowChannel = []
+    m.selectedProgramStartSec = -1
+    m.guideCursorSec = -1
+    m.guideCursorFollowsLive = true
+    m.guideOkHintLabel = invalid
+    m.guideViewStartSec = -1
+    m.guideFocusTargetSec = -1
     m.logoTask = invalid
     m.requestedTop = -1
     m.lastRequestSec = 0
@@ -151,6 +174,7 @@ sub init()
     m.userSeeked = false
     m.top.SetFocus(true)
 
+    initSeasonalThemeIntro()
     loadTheme()
     buildGuideRows()
     buildHintRows()
@@ -200,10 +224,10 @@ end sub
 ' The button hints along the bottom: the remote buttons drawn as small icons
 ' (images/hints, made by tools/build_hint_icons.py), each followed by one word.
 sub buildHintRows()
-    buildHintRow("remoteHints", [{icons: ["dpad-updown"], text: "CHANNEL"}, {icons: ["dpad-leftright"], text: "PAGE"}, {icons: ["rewind", "forward"], text: "TIME"}, {icons: ["ok"], text: "WATCH"}])
-    buildHintRow("directoryHints", [{icons: ["dpad-all"], text: "CHOOSE"}, {icons: ["ok"], text: "SELECT"}, {icons: ["rewind", "forward"], text: "PAGE"}, {icons: ["back"], text: "GUIDE"}])
+    buildHintRow("remoteHints", [{icons: ["dpad-all"], text: "BROWSE"}, {icons: ["rewind", "forward"], text: "PAGE"}, {icons: ["ok"], text: "SELECT"}])
+    buildHintRow("directoryHints", [{icons: ["dpad-all"], text: "BROWSE"}, {icons: ["ok"], text: "SELECT"}, {icons: ["rewind", "forward"], text: "PAGE"}, {icons: ["back"], text: "GUIDE"}])
     buildHintRow("playerHints", [{icons: ["dpad-updown"], text: "CHANNEL"}, {icons: ["replay"], text: "CHANNELS"}, {icons: ["playpause"], text: "PAUSE"}, {icons: ["dpad-leftright"], text: "10 SEC"}, {icons: ["ok"], text: "OPTIONS"}, {icons: ["back"], text: "GUIDE"}])
-    buildHintRow("syncHints", [{icons: ["dpad-updown"], text: "CHOOSE"}, {icons: ["ok"], text: "SELECT"}, {icons: ["back"], text: "CLOSE"}])
+    buildHintRow("syncHints", [{icons: ["dpad-updown"], text: "BROWSE"}, {icons: ["ok"], text: "SELECT"}, {icons: ["back"], text: "CLOSE"}])
 end sub
 
 ' Icon widths in the 720p layout (24 px tall; the PNGs are 36 px tall).
@@ -240,6 +264,9 @@ sub buildHintRow(groupId as String, items as Object, compact = false as Boolean)
         label.Height = 30
         label.VertAlign = "center"
         label.Text = item.text
+        if groupId = "remoteHints" and item.icons.Count() > 0
+            if item.icons[0] = "ok" then m.guideOkHintLabel = label
+        end if
         label.Translation = [x + 3, 0]
         width = label.BoundingRect().width
         if width <= 0 then width = Len(item.text) * 11
@@ -600,9 +627,34 @@ end sub
 
 sub showChannel(index as Integer, preview as Boolean)
     if index < 0 or index >= m.channels.Count() then return
+    previousIndex = m.currentIndex
+    previousSlot = slotOfChannel(previousIndex)
+    previousFocusSec = m.guideCursorSec
+    if previousFocusSec <= 0 then previousFocusSec = m.selectedProgramStartSec
     m.currentIndex = index
     channel = m.channels[index]
     refreshChannelSchedule(channel)
+    m.selectedProgramStartSec = -1
+    m.guideFocusTargetSec = -1
+    if previousFocusSec > 0
+        previousFocusSec = clampGuideCursor(previousFocusSec, currentEpochSeconds())
+        m.guideCursorSec = previousFocusSec
+        if channel.timelineLoaded and channel.timelineEndSec >= previousFocusSec and channel.timeline.Count() > 0 and channel.timeline[0].startSec <= previousFocusSec
+            nearest = nearestProgramStart(channel, previousFocusSec)
+            if nearest > 0
+                m.selectedProgramStartSec = nearest
+            else
+                m.guideFocusTargetSec = previousFocusSec
+            end if
+        else
+            m.guideFocusTargetSec = previousFocusSec
+        end if
+    else
+        m.guideCursorSec = currentEpochSeconds()
+        m.guideCursorFollowsLive = true
+        if channel.now <> invalid then m.selectedProgramStartSec = channel.now.startSec
+    end if
+    viewChanged = setGuideViewForFocus(m.guideCursorSec)
     accent = spelunkrColor(channel.color)
     for each edge in m.accentEdges
         sc(edge, "Color", accent)
@@ -615,16 +667,27 @@ sub showChannel(index as Integer, preview as Boolean)
     m.channelName.Text = channel.name
     updateProgramInfo(channel)
     if m.scanOn <> true
-        ' Bring a channel that is not on screen (a deep link, the directory) to the top.
-        slot = slotOfChannel(index)
-        if slot < 0 or slot > 7
-            m.rowTop = index
+        if viewChanged
             renderGuideRows()
+        else
+            if previousIndex <> index and previousSlot >= 0 and previousSlot <= 7
+                renderRowCells(previousSlot, m.channels[previousIndex])
+            end if
+            ' Bring a channel that is not on screen (a deep link, the directory) to the top.
+            slot = slotOfChannel(index)
+            if slot < 0 or slot > 7
+                m.rowTop = index
+                renderGuideRows()
+            else
+                renderRowCells(slot, channel)
+            end if
         end if
     end if
     updateSelection()
+    updateGuideOkHint()
+    updateTimeStrip(currentEpochSeconds())
     ' New rows on screen: ask for their listings first (debounced while scrolling).
-    if m.rowTop <> m.requestedTop or m.scanOn = true
+    if m.rowTop <> m.requestedTop or m.scanOn = true or channel.timelineEndSec < m.hourStartSec + 86400
         m.scheduleLoadTimer.Control = "stop"
         m.scheduleLoadTimer.Control = "start"
     end if
@@ -661,6 +724,67 @@ sub updateProgramInfo(channel as Object)
         m.nextTitle.Text = "UP NEXT"
         m.progressFill.Width = 1
     end if
+end sub
+
+' Keeps the time cursor independent from a program's start: long-running tapes
+' can be selected without dragging the guide viewport back to their beginning.
+function guideCursorForCell(cell as Object, currentSec as Integer) as Integer
+    if currentSec >= cell.startSec and currentSec < cell.endSec then return currentSec
+    return cell.startSec
+end function
+
+' Picks the event containing the remembered time, or the closest available program.
+function nearestProgramStart(channel as Object, targetSec as Integer) as Integer
+    nearest = -1
+    nearestDistance = 2147483647
+    for each event in channel.timeline
+        if event.kind = "video"
+            if event.startSec <= targetSec and targetSec < event.startSec + event.duration then return event.startSec
+            distance = Abs(event.startSec - targetSec)
+            if distance < nearestDistance
+                nearestDistance = distance
+                nearest = event.startSec
+            end if
+        end if
+    end for
+    return nearest
+end function
+
+' Centers a selected time in the viewport only when it would otherwise be off-screen.
+function clampGuideCursor(focusSec as Integer, nowSec as Integer) as Integer
+    lowerBound = nowSec - 1800
+    if focusSec < lowerBound then focusSec = lowerBound
+    m.guideCursorSec = focusSec
+    return focusSec
+end function
+
+function setGuideViewForFocus(focusSec as Integer) as Boolean
+    if focusSec <= 0 then return false
+    nowSec = currentEpochSeconds()
+    focusSec = clampGuideCursor(focusSec, nowSec)
+    startSec = viewStartSec(nowSec)
+    if focusSec >= startSec and focusSec < startSec + 10800 then return false
+    m.guideViewStartSec = focusSec - 5400
+    rebaseTimeStrip()
+    updateTimeStrip(nowSec)
+    return true
+end function
+
+sub updateGuideOkHint()
+    if m.guideOkHintLabel = invalid then return
+    actionText = "DETAILS"
+    if m.currentIndex >= 0 and m.currentIndex < m.channels.Count()
+        channel = m.channels[m.currentIndex]
+        selectedStart = m.selectedProgramStartSec
+        nowSec = currentEpochSeconds()
+        for each event in channel.timeline
+            if event.kind = "video" and event.startSec <= selectedStart and selectedStart < event.startSec + event.duration
+                if event.startSec <= nowSec and nowSec < event.startSec + event.duration then actionText = "TUNE IN"
+                exit for
+            end if
+        end for
+    end if
+    m.guideOkHintLabel.Text = actionText
 end sub
 
 function programDescription(channel as Object, program as Object) as String
@@ -707,7 +831,7 @@ sub buildGuideRows()
         name = addRowLabel(row, 89, 0, 214, nameFont, "0xFFE22EFF")
         name.HorizAlign = "left"
         star = addFavoriteStar(row, 74, 0, 14)
-        m.rowViews.Push({group: row, logo: logo, dial: dial, dialShadow: dialShadow, name: name, star: star, cells: [], highlightStart: -1})
+        m.rowViews.Push({group: row, logo: logo, dial: dial, dialShadow: dialShadow, name: name, star: star, cells: [], highlightStart: -1, channelIndex: -1})
     end for
 end sub
 
@@ -735,6 +859,7 @@ sub fillRow(slot as Integer, channelIndex as Integer)
     placeRow(view, slot)
     if channelIndex >= 0
         channel = m.channels[channelIndex]
+        view.channelIndex = channelIndex
         view.logo.Visible = channel.logoUri <> ""
         if channel.logoUri <> "" then view.logo.Uri = channel.logoUri
         view.dial.Text = channel.dial
@@ -746,6 +871,7 @@ sub fillRow(slot as Integer, channelIndex as Integer)
         view.bgRow.Visible = true
         view.textRow.Visible = true
     else
+        view.channelIndex = -1
         view.group.Visible = false
         view.bgRow.Visible = false
         view.textRow.Visible = false
@@ -1019,25 +1145,24 @@ end function
 
 ' ---- Scrolling time strip ----------------------------------------------------
 ' The listings sit on one strip laid out in absolute time from m.baseSec (an
-' hour before the current hour) and drawn 8 hours wide. The 3-hour window
-' (891 px from x 306) looks at part of it: live, half an hour of past and two
-' and a half ahead, with the yellow now line fixed there while the strip moves
-' left 1 px about every 12 s. Whole pixels only, so text never shimmers.
-' REW / FF move the window by half an hour to look back or ahead.
+' hour before the current hour) and drawn 32 hours wide. The 3-hour viewport
+' (891 px from x 306) pans through that strip; its default view is live, half an
+' hour of past and two and a half ahead. Whole pixels keep text from shimmering.
 
 sub buildTimeStrip()
     m.axisX = 306
     m.pxPerSec = 891.0 / 10800.0
     m.baseSec = 0
     m.viewOffsetPx = -1
-    m.browseOffsetSec = 0
     m.nowPx = -1
     m.labelClock = CreateObject("roDateTime")
     ' Half-hour dividers under the cells; hours a little brighter.
     dividerLayer = m.stripBg.CreateChild("Group")
     m.dividers = []
     m.headings = []
-    for index = 0 to 16
+    ' Thirty-two hours of headers/dividers lets the live-anchored strip pan
+    ' through the full listing horizon without exhausting its time grid.
+    for index = 0 to 64
         divider = dividerLayer.CreateChild("Rectangle")
         divider.Width = 1
         divider.Height = 315
@@ -1087,25 +1212,6 @@ sub buildTimeStrip()
     m.nowMarker.Height = 8
     sc(m.nowMarker, "BlendColor", "0xFFD740FF")
     m.nowMarker.Translation = [0, 20]
-    ' A short glide for REW / FF and the return to now.
-    m.stripGlide = CreateObject("roSGNode", "Animation")
-    m.stripGlide.Duration = 0.4
-    m.stripGlide.Repeat = false
-    m.stripGlide.EaseFunction = "outCubic"
-    m.glideTargets = []
-    for each node in [m.stripBg, m.lineStrip, m.stripText, m.headerStrip]
-        interp = m.stripGlide.CreateChild("Vector2DFieldInterpolator")
-        interp.Key = [0.0, 1.0]
-        interp.FieldToInterp = node.Id + ".translation"
-        m.glideTargets.Push(interp)
-    end for
-    m.top.AppendChild(m.stripGlide)
-    m.stripGlide.ObserveField("state", "onStripGlideState")
-    m.browseTimer = CreateObject("roSGNode", "Timer")
-    m.browseTimer.Duration = 10
-    m.browseTimer.Repeat = false
-    m.browseTimer.ObserveField("fire", "returnToNow")
-    m.top.AppendChild(m.browseTimer)
 end sub
 
 function stripX(sec as Integer) as Integer
@@ -1137,40 +1243,27 @@ function localTimeLabel(sec as Integer) as String
 end function
 
 function viewStartSec(nowSec as Integer) as Integer
-    return nowSec - 1800 + m.browseOffsetSec
+    if m.guideViewStartSec > 0 then return m.guideViewStartSec
+    return nowSec - 1800
 end function
 
-' Called every second: moves the now line and the strip when a whole pixel
-' has passed. glide = true eases to the new place (REW / FF, back to now).
-sub updateTimeStrip(nowSec as Integer, glide as Boolean)
+' Called every second: moves the now line and strip when a whole pixel has passed.
+sub updateTimeStrip(nowSec as Integer)
     if m.baseSec = 0 then return
     nowPx = stripX(nowSec)
     offsetPx = stripX(viewStartSec(nowSec))
-    if nowPx = m.nowPx and offsetPx = m.viewOffsetPx and not glide then return
+    if nowPx = m.nowPx and offsetPx = m.viewOffsetPx then return
     m.nowPx = nowPx
     m.nowLine.Translation = [nowPx - 1, 0]
     m.nowMarker.Translation = [nowPx - 6, 20]
     target = [m.axisX - offsetPx, 0]
-    if glide and m.viewOffsetPx >= 0
-        m.stripGlide.Control = "stop"
-        for each interp in m.glideTargets
-            interp.KeyValue = [[m.axisX - m.viewOffsetPx, 0], target]
-        end for
-        m.viewOffsetPx = offsetPx
-        m.stripGlide.Control = "start"
-    else
-        m.viewOffsetPx = offsetPx
-        m.stripBg.Translation = target
-        m.lineStrip.Translation = target
-        m.stripText.Translation = target
-        m.headerStrip.Translation = target
-        updateStickyTitles()
-    end if
+    m.viewOffsetPx = offsetPx
+    m.stripBg.Translation = target
+    m.lineStrip.Translation = target
+    m.stripText.Translation = target
+    m.headerStrip.Translation = target
+    updateStickyTitles()
     updateElapsedShading(nowSec)
-end sub
-
-sub onStripGlideState()
-    if m.stripGlide.State = "stopped" then updateStickyTitles()
 end sub
 
 ' A program that started before the window shows its title from the window's
@@ -1233,58 +1326,26 @@ sub updateElapsedShading(nowSec as Integer)
     end for
 end sub
 
-' REW / FF in the guide: half an hour back or ahead, within the listings.
-sub browseTime(deltaSec as Integer)
-    nowSec = currentEpochSeconds()
-    offset = m.browseOffsetSec + deltaSec
-    ' Not before the start of the strip, not past the listings fetched (6 hours
-    ' from the top of the hour).
-    earliest = m.baseSec - (nowSec - 1800)
-    latest = (m.hourStartSec + 21600 - 10800) - (nowSec - 1800)
-    if offset < earliest then offset = earliest
-    if offset > latest then offset = latest
-    if offset = m.browseOffsetSec then return
-    m.browseOffsetSec = offset
-    updateTimeStrip(nowSec, true)
-    if offset = 0
-        m.browseTimer.Control = "stop"
-        m.status.Text = ""
-    else
-        showBrowseStatus()
-        m.browseTimer.Control = "stop"
-        m.browseTimer.Control = "start"
-    end if
-end sub
-
-sub showBrowseStatus()
-    startSec = viewStartSec(currentEpochSeconds())
-    m.status.Text = "VIEWING " + localTimeLabel(startSec) + " - " + localTimeLabel(startSec + 10800)
-end sub
-
-sub returnToNow()
-    if m.browseOffsetSec = 0 then return
-    m.browseOffsetSec = 0
-    m.status.Text = ""
-    updateTimeStrip(currentEpochSeconds(), true)
-end sub
-
 sub renderRowCells(slot as Integer, channel as Object)
     view = m.rowViews[slot]
     refreshChannelSchedule(channel)
     nowStart = -1
     if channel.now <> invalid then nowStart = channel.now.startSec
+    if view.channelIndex = m.currentIndex and m.selectedProgramStartSec < 0
+        m.selectedProgramStartSec = nowStart
+        if m.guideCursorSec <= 0 then m.guideCursorSec = currentEpochSeconds()
+    end if
     view.highlightStart = nowStart
+    view.channelIndex = m.rowChannel[slot]
     view.nowCellX = -1
     view.nowCellRight = -1
     used = 0
-    stripEnd = m.baseSec + 28800
     ' Shows under about 10 minutes are too narrow to read, so a run of them that
     ' follow each other (only up-next cards between) is drawn as one cell:
     ' the first title, then "N SHOWS" and the run's total time.
     narrowPixels = 84
     pending = invalid
     for each item in channel.timeline
-        if item.startSec >= stripEnd then exit for
         x = stripX(item.startSec)
         right = stripX(item.startSec + item.duration)
         ' Breaks stay as gaps between programs, as on a printed guide.
@@ -1304,15 +1365,11 @@ sub renderRowCells(slot as Integer, channel as Object)
                 if isNow then pending.isNow = true
             else
                 if pending <> invalid then used = drawGuideCell(view, used, pending)
-                if used >= 70
-                    pending = invalid
-                    exit for
-                end if
-                pending = {x: x, right: right, count: 1, title: item.title, seconds: item.duration, endSec: item.startSec + item.duration, narrow: narrow, isNow: isNow}
+                pending = {x: x, right: right, startSec: item.startSec, count: 1, title: item.title, seconds: item.duration, endSec: item.startSec + item.duration, narrow: narrow, isNow: isNow}
             end if
         end if
     end for
-    if pending <> invalid and used < 70 then used = drawGuideCell(view, used, pending)
+    if pending <> invalid then used = drawGuideCell(view, used, pending)
     for index = used to view.cells.Count() - 1
         cell = view.cells[index]
         cell.used = false
@@ -1334,11 +1391,16 @@ function drawGuideCell(view as Object, used as Integer, span as Object) as Integ
     cell.used = true
     cell.x = span.x
     cell.right = span.right
+    cell.startSec = span.startSec
+    cell.endSec = span.endSec
     cell.rect.Translation = [span.x, 1]
     cell.rect.Width = cellWidth
-    ' One color for every program: the now line splits each row into dimmed
-    ' (aired, under the shade) and bright (still to come).
-    sc(cell.rect, "Color", "0x344A91FF")
+    ' A focused program is orange; all other programs share one blue color.
+    if view.channelIndex = m.currentIndex and span.startSec <= m.selectedProgramStartSec and m.selectedProgramStartSec < span.endSec
+        sc(cell.rect, "Color", "0xD2640FFF")
+    else
+        sc(cell.rect, "Color", "0x344A91FF")
+    end if
     if span.isNow
         view.nowCellX = span.x
         view.nowCellRight = span.right
@@ -1366,7 +1428,7 @@ function rowCell(view as Object, index as Integer) as Object
     if index < view.cells.Count() then return view.cells[index]
     rect = view.bgRow.CreateChild("Rectangle")
     rect.Height = 33
-    cell = {rect: rect, title: invalid, length: invalid, used: false, x: 0, right: 0}
+    cell = {rect: rect, title: invalid, length: invalid, used: false, x: 0, right: 0, startSec: -1, endSec: -1}
     view.cells.Push(cell)
     return cell
 end function
@@ -1390,13 +1452,14 @@ sub requestSchedules()
     if count = 0 then return
     m.requestedTop = m.rowTop
     m.lastRequestSec = currentEpochSeconds()
-    ' The worker returns six hours, so channels only refresh every couple of hours.
+    ' Neighbour rows use a short look-ahead; the focused channel is extended
+    ' to the guide's full day of available listings below.
     horizon = m.hourStartSec + 14400
     queue = []
-    ' First the selected channel and the rows on screen (the list scrolls and
-    ' wraps, so these are not a fixed page), then the rest outward from them.
+    ' Extend the focused guide channel to the public day's horizon; neighbouring
+    ' channels only need the original six-hour window for their visible rows.
     requested = {}
-    addScheduleRequest(queue, m.currentIndex, true, horizon)
+    addScheduleRequest(queue, m.currentIndex, true, m.hourStartSec + 86400)
     requested[m.currentIndex.ToStr()] = true
     for slot = 0 to 7
         if slot < m.rowChannel.Count()
@@ -1431,9 +1494,12 @@ sub addScheduleRequest(queue as Object, channelIndex as Integer, priority as Boo
         reachesBack = false
         if channel.timeline.Count() > 0 then reachesBack = channel.timeline[0].startSec <= fromSec
     end if
-    if channel.timelineLoaded and channel.timelineEndSec >= horizon and reachesBack then return
+    channelHorizon = horizon
+    if channelIndex = m.currentIndex and not m.directoryOpen then channelHorizon = m.hourStartSec + 86400
+    if channel.timelineLoaded and channel.timelineEndSec >= channelHorizon and reachesBack then return
     schedule = channel.schedule
     request = {kind: "manifest", id: channel.id, manifest: schedule.manifest, details: schedule.details, version: schedule.version, epochSec: schedule.epochSec, epochMsRem: schedule.epochMsRem, startIndex: schedule.startIndex, priority: priority}
+    if channelIndex = m.currentIndex and not m.directoryOpen then request.untilSec = channelHorizon
     if fromSec <> invalid then request.fromSec = fromSec
     queue.Push(request)
 end sub
@@ -1481,14 +1547,61 @@ sub handleScheduleResult(result as Dynamic)
     if result.DoesExist("descriptions")
         channel.descriptions.Append(result.descriptions)
         if m.sheetMode = "schedule" and m.scheduleChannel = channelIndex then refreshScheduleAbout()
+        if m.programDetailOpen and m.detailChannelIndex = channelIndex then renderProgramDetail()
         if channelIndex = m.currentIndex then updateProgramInfo(channel)
         return
     end if
     if result.ok = true
-        channel.timeline = result.events
+        if channel.timelineLoaded and result.events.Count() > 0 and channel.timeline.Count() > 0
+            merged = []
+            for each existing in channel.timeline
+                merged.Push(existing)
+            end for
+            for each fresh in result.events
+                duplicate = false
+                for each existing in channel.timeline
+                    if existing.startSec = fresh.startSec and existing.kind = fresh.kind
+                        duplicate = true
+                        exit for
+                    end if
+                end for
+                if not duplicate then merged.Push(fresh)
+            end for
+            for i = 0 to merged.Count() - 1
+                for j = i + 1 to merged.Count() - 1
+                    if merged[j].startSec < merged[i].startSec
+                        swap = merged[i]
+                        merged[i] = merged[j]
+                        merged[j] = swap
+                    end if
+                end for
+            end for
+            channel.timeline = merged
+        else
+            channel.timeline = result.events
+        end if
         channel.timelineEndSec = result.endSec
         channel.timelineLoaded = true
         channel.nowIndex = 0
+    end if
+    if m.guideFocusTargetSec > 0 and channelIndex = m.currentIndex and channel.timelineLoaded
+        if channel.timelineEndSec <= m.guideFocusTargetSec and channel.timelineEndSec < m.hourStartSec + 86400
+            ' This channel has not loaded far enough to reach the cursor's time.
+            ' Keep the target until the extended request returns.
+            requestSchedules()
+        else
+            nearestFocus = nearestProgramStart(channel, m.guideFocusTargetSec)
+            if nearestFocus > 0
+                m.selectedProgramStartSec = nearestFocus
+                m.guideFocusTargetSec = -1
+                updateGuideOkHint()
+                viewChanged = setGuideViewForFocus(m.guideCursorSec)
+                if viewChanged then renderGuideRows()
+            else
+                if channel.now <> invalid then m.selectedProgramStartSec = channel.now.startSec
+                m.guideFocusTargetSec = -1
+            end if
+        end if
     end if
     resultSlot = slotOfChannel(channelIndex)
     if resultSlot >= 0 then renderRowCells(resultSlot, channel)
@@ -1508,6 +1621,7 @@ sub handleScheduleResult(result as Dynamic)
     end if
     if channel.timelineLoaded
         m.status.Text = ""
+        updateGuideOkHint()
         updateProgramInfo(channel)
         if not m.previewPending then startPreview(channel)
     else
@@ -2337,6 +2451,7 @@ sub enterFullscreen()
     ' A focused Video node consumes those keys as transport controls on some Roku models.
     m.top.SetFocus(true)
     hideGuideChrome(true)
+    updateChristmasSnowVisibility()
     showPlaybackBanner()
     updateSubtitleTimer()
     ' Fell back in the preview: offer the choices once now that the viewer is here.
@@ -2398,6 +2513,7 @@ sub exitFullscreen()
     m.previewVideo.Width = 338
     m.previewVideo.Height = 254
     hideGuideChrome(false)
+    updateChristmasSnowVisibility()
     layoutBreakCard()
     layoutStatic()
     layoutChannelOsd()
@@ -2433,12 +2549,214 @@ sub moveSelection(delta as Integer)
         if delta > 0 then shiftRows(1) else shiftRows(-1)
     end if
     showChannel(targetIndex, true)
-    ' Looking ahead in time: scrolling channels keeps the time view a while longer.
-    if m.browseOffsetSec <> 0
-        showBrowseStatus()
-        m.browseTimer.Control = "stop"
-        m.browseTimer.Control = "start"
+end sub
+
+' Left/Right selects an adjacent program in the channel's available schedule.
+function moveProgram(direction as Integer) as Boolean
+    channel = m.channels[m.currentIndex]
+    if direction < 0 and m.guideCursorSec <= currentEpochSeconds() - 1800
+        nowSec = currentEpochSeconds()
+        m.guideCursorSec = nowSec - 1800
+        nearest = nearestProgramStart(channel, m.guideCursorSec)
+        if nearest > 0 then m.selectedProgramStartSec = nearest
+        slot = slotOfChannel(m.currentIndex)
+        if nearest > 0 and slot >= 0 then renderRowCells(slot, channel)
+        updateGuideOkHint()
+        updateTimeStrip(nowSec)
+        return true
     end if
+    if direction > 0 and m.selectedProgramStartSec >= 0 and channel.timelineEndSec <= m.selectedProgramStartSec + 86400 and channel.timelineEndSec < m.hourStartSec + 86400
+        m.status.Text = "Loading more listings..."
+        requestSchedules()
+    end if
+    slot = slotOfChannel(m.currentIndex)
+    if slot < 0 or slot > 7 then return true
+    view = m.rowViews[slot]
+    selected = -1
+    for index = 0 to view.cells.Count() - 1
+        cell = view.cells[index]
+        if cell.used and cell.startSec <= m.selectedProgramStartSec and m.selectedProgramStartSec < cell.endSec
+            selected = index
+            exit for
+        end if
+    end for
+    if selected < 0
+        selected = -1
+        if direction < 0 then selected = view.cells.Count()
+    end if
+    target = selected + direction
+    if target < 0
+        target = 0
+        if view.cells.Count() > 0
+            if view.cells[0].startSec >= m.selectedProgramStartSec then return true
+        end if
+    end if
+    if target >= view.cells.Count()
+        channel = m.channels[m.currentIndex]
+        if channel.timelineEndSec < m.hourStartSec + 86400
+            m.status.Text = "Loading more listings..."
+            requestSchedules()
+        end if
+        return true
+    end if
+    cell = view.cells[target]
+    if not cell.used then return true
+    m.selectedProgramStartSec = cell.startSec
+    m.guideCursorSec = guideCursorForCell(cell, m.guideCursorSec)
+    m.guideCursorFollowsLive = false
+    m.guideFocusTargetSec = -1
+    moved = setGuideViewForFocus(m.guideCursorSec)
+    if moved then renderGuideRows() else renderRowCells(slot, m.channels[m.currentIndex])
+    updateTimeStrip(currentEpochSeconds())
+    updateGuideOkHint()
+    channel = m.channels[m.currentIndex]
+    if channel.timelineEndSec < m.hourStartSec + 86400 then requestSchedules()
+    return true
+end function
+
+' OK on what's airing watches immediately; other focused programs open details.
+sub openFocusedProgram()
+    if m.currentIndex < 0 or m.currentIndex >= m.channels.Count() then return
+    channel = m.channels[m.currentIndex]
+    refreshChannelSchedule(channel)
+    selectedStart = m.selectedProgramStartSec
+    nowSec = currentEpochSeconds()
+    for each event in channel.timeline
+        if event.kind = "video" and event.startSec <= selectedStart and selectedStart < event.startSec + event.duration
+            if event.startSec <= nowSec and nowSec < event.startSec + event.duration
+                enterFullscreen()
+                return
+            end if
+            exit for
+        end if
+    end for
+    openProgramDetail()
+end sub
+
+' Opens the selected listing's details from the main guide, as the website does.
+sub openProgramDetail()
+    if m.currentIndex < 0 or m.currentIndex >= m.channels.Count() then return
+    channel = m.channels[m.currentIndex]
+    refreshChannelSchedule(channel)
+    selectedStart = m.selectedProgramStartSec
+    found = invalid
+    for each event in channel.timeline
+        if event.kind = "video" and event.startSec <= selectedStart and selectedStart < event.startSec + event.duration
+            found = event
+            exit for
+        end if
+    end for
+    if found = invalid
+        m.status.Text = "Program details are still loading..."
+        requestSchedules()
+        return
+    end if
+    m.detailChannelIndex = m.currentIndex
+    m.detailEvent = found
+    m.detailActionIndex = 0
+    m.programDetailOpen = true
+    if found.kind = "video" and found.index <> invalid and not channel.descriptions.DoesExist(found.index.ToStr())
+        if channel.schedule <> invalid
+            if channel.schedule.details <> ""
+                m.scheduleTask.cueRequest = {kind: "details", id: channel.id, manifest: channel.schedule.details, priority: true, indices: [found.index]}
+            end if
+        end if
+    end if
+    renderProgramDetail()
+    m.programDetail.Visible = true
+end sub
+
+sub renderProgramDetail()
+    if not m.programDetailOpen or m.detailEvent = invalid then return
+    channel = m.channels[m.detailChannelIndex]
+    event = m.detailEvent
+    nowSec = currentEpochSeconds()
+    key = reminderKey(channel.id, event.startSec)
+    onNow = event.startSec <= nowSec and event.startSec + event.duration > nowSec
+    m.detailOnNow = onNow
+    reminded = not onNow and hasReminder(key)
+    fitLabel(m.detailTitle, event.title, "font:LargeSystemFont", [30, 28, 26, 24, 22], 840, 42)
+    meta = channel.dial + "  " + channel.name + "   " + dayTimeLabel(event.startSec) + "  ·  " + localTimeLabel(event.startSec) + " – " + localTimeLabel(event.startSec + event.duration) + "  ·  " + spelunkrDuration(event.duration)
+    if event.year <> invalid and event.year <> "" then meta = meta + "  ·  " + event.year
+    m.detailMeta.Text = meta
+    description = programDescription(channel, event)
+    if description = "" then description = "No description is available for this program."
+    fitLabel(m.detailDescription, description, "font:SmallSystemFont", [22, 20, 18, 17, 16], 840, 100)
+    if onNow
+        m.detailButtons[0].label.Text = "TUNE IN"
+    else if reminded
+        m.detailButtons[0].label.Text = "REMINDER SET"
+    else if event.startSec > nowSec
+        m.detailButtons[0].label.Text = "REMIND ME"
+    else
+        m.detailButtons[0].label.Text = "ENDED"
+    end if
+    for i = 0 to m.detailButtons.Count() - 1
+        button = m.detailButtons[i]
+        focused = i = m.detailActionIndex
+        button.glow.Visible = focused
+        if i = 0 and onNow
+            sc(button.face, "Color", "0xA64310FF")
+            sc(button.label, "Color", "0xFFE22EFF")
+        else if i = 0 and reminded
+            sc(button.face, "Color", "0xA64310FF")
+            sc(button.label, "Color", "0xFFE22EFF")
+        else if focused
+            sc(button.face, "Color", "0x6A70FFFF")
+            sc(button.label, "Color", "0xFFFFFFFF")
+        else
+            sc(button.face, "Color", "0x2B2FC5FF")
+            sc(button.label, "Color", "0xFFFFFFFF")
+        end if
+    end for
+end sub
+
+function onProgramDetailKey(key as String) as Boolean
+    if key = "back" or key = "replay"
+        closeProgramDetail()
+    else if key = "up"
+        if m.detailActionIndex > 0 then m.detailActionIndex = m.detailActionIndex - 1
+        renderProgramDetail()
+    else if key = "down"
+        if m.detailActionIndex < 2 then m.detailActionIndex = m.detailActionIndex + 1
+        renderProgramDetail()
+    else if key = "OK"
+        if m.detailActionIndex = 0
+            channel = m.channels[m.detailChannelIndex]
+            event = m.detailEvent
+            if event.startSec <= currentEpochSeconds() and event.startSec + event.duration > currentEpochSeconds()
+                channelIndex = m.detailChannelIndex
+                closeProgramDetail()
+                if channelIndex <> m.currentIndex then showChannel(channelIndex, true)
+                enterFullscreen()
+            else if event.startSec > currentEpochSeconds()
+                keyValue = reminderKey(channel.id, event.startSec)
+                if hasReminder(keyValue)
+                    removeReminder(keyValue)
+                else
+                    m.reminders.Push({key: keyValue, id: channel.id, dial: channel.dial, name: channel.name, title: event.title, startSec: event.startSec, alerted: false})
+                    saveReminders()
+                end if
+                renderProgramDetail()
+            end if
+        else if m.detailActionIndex = 1
+            channelIndex = m.detailChannelIndex
+            closeProgramDetail()
+            if channelIndex <> m.currentIndex then showChannel(channelIndex, true)
+            enterFullscreen()
+        else
+            closeProgramDetail()
+        end if
+    end if
+    return true
+end function
+
+sub closeProgramDetail()
+    m.programDetailOpen = false
+    m.detailEvent = invalid
+    m.detailChannelIndex = -1
+    m.detailOnNow = false
+    m.programDetail.Visible = false
 end sub
 
 ' Channel up/down while watching full screen, like a TV: Up goes to the next
@@ -2473,6 +2791,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     if m.alertOpen
         if onAlertKey(key) then return true
     end if
+    if m.programDetailOpen then return onProgramDetailKey(key)
     if m.sheetMode <> "" then return onSheetKey(key)
     if m.quickOpen then return onQuickKey(key)
     if m.directoryOpen then return onDirectoryKey(key)
@@ -2542,7 +2861,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         return true
     end if
     if key = "OK" and m.active
-        enterFullscreen()
+        openFocusedProgram()
         return true
     else if key = "up" and m.active
         moveSelection(-1)
@@ -2551,16 +2870,16 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         moveSelection(1)
         return true
     else if key = "left" and m.active
-        moveSelection(-8)
+        moveProgram(-1)
         return true
     else if key = "right" and m.active
-        moveSelection(8)
+        moveProgram(1)
         return true
     else if key = "fastforward" and m.active
-        browseTime(1800)
+        moveSelection(8)
         return true
     else if key = "rewind" and m.active
-        browseTime(-1800)
+        moveSelection(-8)
         return true
     else if key = "options" and m.active
         openDirectory()
@@ -2669,6 +2988,7 @@ sub openDirectory()
     m.dirButton = 0
     m.dirRenderedPage = -1
     m.guideFront.Visible = false
+    updateChristmasSnowVisibility()
     m.directorySubtitle.Text = m.channels.Count().ToStr() + " CHANNELS  ·  every channel in dial order, and what's on each one right now."
     m.directory.Visible = true
     renderDirectory()
@@ -2678,6 +2998,7 @@ sub closeDirectory()
     m.directoryOpen = false
     m.directory.Visible = false
     m.guideFront.Visible = true
+    updateChristmasSnowVisibility()
     m.previewVideo.Visible = true
 end sub
 
@@ -2864,7 +3185,26 @@ sub onTick()
         onMinuteChanged(nowSec, m.clock.GetHours(), minute, m.clock.GetSeconds())
     end if
     ' The now line and the listings creep left with the clock (whole pixels).
-    if m.stripGlide.State <> "running" then updateTimeStrip(nowSec, false)
+    ' Until the viewer moves Left/Right, the guide cursor follows live time too.
+    if m.guideCursorFollowsLive and not m.fullscreen and not m.directoryOpen
+        m.guideCursorSec = nowSec
+        updateGuideOkHint()
+    else if m.guideCursorSec > 0 and not m.fullscreen and not m.directoryOpen and m.guideCursorSec < nowSec - 1800
+        clampedFocus = clampGuideCursor(m.guideCursorSec, nowSec)
+        channel = m.channels[m.currentIndex]
+        nearestFocus = nearestProgramStart(channel, clampedFocus)
+        focusChanged = nearestFocus > 0 and nearestFocus <> m.selectedProgramStartSec
+        if nearestFocus > 0 then m.selectedProgramStartSec = nearestFocus
+        viewChanged = setGuideViewForFocus(clampedFocus)
+        if viewChanged
+            renderGuideRows()
+        else if focusChanged
+            slot = slotOfChannel(m.currentIndex)
+            if slot >= 0 then renderRowCells(slot, channel)
+        end if
+        updateGuideOkHint()
+    end if
+    updateTimeStrip(nowSec)
     if m.channels.Count() > 0 then checkReminders(nowSec)
     if not m.active then return
     if m.directoryOpen
@@ -2899,6 +3239,11 @@ sub onTick()
     end if
     channel = m.channels[m.currentIndex]
     refreshChannelSchedule(channel)
+    updateGuideOkHint()
+    if m.programDetailOpen and m.detailEvent <> invalid
+        detailOnNow = m.detailEvent.startSec <= nowSec and m.detailEvent.startSec + m.detailEvent.duration > nowSec
+        if detailOnNow <> m.detailOnNow then renderProgramDetail()
+    end if
     if airingKey(channel) <> m.infoAiringKey
         updateProgramInfo(channel)
         currentSlot = slotOfChannel(m.currentIndex)
@@ -2978,7 +3323,7 @@ sub onMinuteChanged(nowSec as Integer, localHour as Integer, minute as Integer, 
         m.hourStartSec = hourStart
         ' The strip starts an hour before the current hour; a new hour moves it on.
         rebaseTimeStrip()
-        updateTimeStrip(nowSec, false)
+        updateTimeStrip(nowSec)
         if m.active
             ' Listings hold absolute times, so a new hour only shifts the window.
             renderGuideRows()
@@ -2999,7 +3344,14 @@ sub refreshRowHighlights()
         refreshChannelSchedule(channel)
         nowStart = -1
         if channel.now <> invalid then nowStart = channel.now.startSec
-        if nowStart <> m.rowViews[slot].highlightStart then renderRowCells(slot, channel)
+        oldNowStart = m.rowViews[slot].highlightStart
+        if nowStart <> oldNowStart
+            if channelIndex = m.currentIndex and m.guideCursorFollowsLive and m.selectedProgramStartSec = oldNowStart
+                m.selectedProgramStartSec = nowStart
+                m.guideCursorSec = currentEpochSeconds()
+            end if
+            renderRowCells(slot, channel)
+        end if
     end for
 end sub
 

@@ -46,10 +46,10 @@ See [Roku's developer setup](https://developer.roku.com/docs/developer-program/g
 
 Classic is the default theme. Weather is off until you opt in under Options, so the guide opens without a weather header. The guide shows three hours of listings for eight channels at a time. A yellow line marks live time, half an hour into the window, while listings move left with the broadcast. Up/Down change channels while preserving the approximate time in focus; Left/Right move between programs and pan the timeline as needed; REW/FF page eight channel rows without skipping time. OK tunes the currently airing focused program; other listings open their description and reminder actions. The channel list wraps continuously.
 
-The guide also has a 4:3 live preview behind animated static, a **STAND BY** loading card, current and upcoming program details, and favorite stars. The full-frame Classic guide capture below is from the prepared v2.1.9 Store-art set. Weather is visible in this capture; weather is optional and off by default, and no location value is shown.
+The guide also has a 4:3 live preview behind animated static, a **STAND BY** loading card, current and upcoming program details, and favorite stars. The fresh Classic capture below was taken from the 2.1.9 Roku app. Weather is off, and Guide preview was temporarily turned off for the capture to avoid a device-side video rendering artifact; this does not change the app's defaults.
 
-![Full-frame Classic guide, version 2.1.9](assets/store/v2.1.9/screenshot-1-classic-guide.png)
-<p align="center"><em>Classic guide in the prepared v2.1.9 screenshot set (1920×1080).</em></p>
+![Fresh 2.1.9 Classic guide capture](assets/screenshots/guide-theme-classic-v2.1.9.jpg)
+<p align="center"><em>Classic guide, captured from the 2.1.9 app at 1280×720 with Guide preview off; weather is off.</em></p>
 
 
 ### Scan
@@ -112,31 +112,37 @@ Press **Replay** in the guide (the **OPTIONS** button) for:
 
 #### Theme gallery
 
-The headings use the exact six names from the theme picker. Classic, Glass, Neon and Spelunkr Neon are channel-directory captures, not guide screenshots. Christmas is shown selected in the theme picker—not in the guide, and this image does not verify snowfall. The only Channel Color directory candidate duplicates the Christmas directory capture, so it is not shown as a separate image.
+Each image below is a fresh capture of the 2.1.9 guide running on a Roku—not a theme-picker or directory screen. Weather was off in all captures. Guide preview was temporarily turned off to avoid a green video-rendering artifact in the live preview; the app's saved preview default is unchanged.
 
-##### Classic (default) — channel directory
+##### Classic (default) — flat navy and orange
 
-![Classic (default) theme channel directory](assets/screenshots/classic-directory.jpg)
+![Fresh 2.1.9 Classic guide: flat navy panels and orange accents](assets/screenshots/guide-theme-classic-v2.1.9.jpg)
+<p align="center"><em>Classic guide, 1280×720; preview and weather off for the capture.</em></p>
 
-##### Glass — channel directory
+##### Glass — frosted panels
 
-![Glass theme channel directory](assets/screenshots/theme-glass.jpg)
+![Fresh 2.1.9 Glass guide with translucent, frosted panels](assets/screenshots/guide-theme-glass-v2.1.9.jpg)
+<p align="center"><em>Glass guide, 1280×720; preview and weather off for the capture.</em></p>
 
-##### Neon — channel directory
+##### Neon — cyan and lime glow
 
-![Neon theme channel directory](assets/screenshots/theme-neon.jpg)
+![Fresh 2.1.9 Neon guide with cyan and lime glow](assets/screenshots/guide-theme-neon-v2.1.9.jpg)
+<p align="center"><em>Neon guide, 1280×720; cyan/lime accents; preview and weather off for the capture.</em></p>
 
-##### Spelunkr Neon — channel directory
+##### Spelunkr Neon — orange and blue glow
 
-![Spelunkr Neon theme channel directory](assets/screenshots/theme-spelunkr-neon.jpg)
+![Fresh 2.1.9 Spelunkr Neon guide with orange and blue glow](assets/screenshots/guide-theme-spelunkr-neon-v2.1.9.jpg)
+<p align="center"><em>Spelunkr Neon guide, 1280×720; orange/blue accents; preview and weather off for the capture.</em></p>
 
-##### Christmas — theme picker
+##### Christmas — evergreen, lights and snow
 
-![Christmas selected in the theme picker; not a guide screenshot](assets/store/v2.1.9/screenshot-6-christmas-theme-seasonal.png)
+![Fresh 2.1.9 Christmas guide with evergreen panels, colored lights and falling snow](assets/screenshots/guide-theme-christmas-v2.1.9.jpg)
+<p align="center"><em>Christmas guide, 1280×720; snowfall visible; preview and weather off for the capture.</em></p>
 
-##### Channel Color
+##### Channel Color — follows the selected channel
 
-Channel Color remains available in the theme picker, but no distinct verified screenshot is included.
+![Fresh 2.1.9 Channel Color guide tinted to the selected Library Card channel](assets/screenshots/guide-theme-channel-color-v2.1.9.jpg)
+<p align="center"><em>Channel Color guide, 1280×720; blue tint follows the selected Library Card channel; preview and weather off for the capture.</em></p>
 
 ### The broadcast, as it airs
 

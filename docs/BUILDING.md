@@ -1,4 +1,4 @@
-# Building Spelunkr TV Guide 2.1.0
+# Building Spelunkr TV Guide 2.1.9
 
 ## Roku ZIP
 
@@ -8,7 +8,7 @@ Python 3.12 or newer is enough to package the app:
 python tools/package.py
 ```
 
-Output: `releases/spelunkr-tv-guide-v2.1.0-roku.zip` and its SHA-256 sidecar. The ZIP holds `manifest`, `source`, `components` and `images` at its root; SVG/GIF sources, docs and tools are left out. The version comes from `manifest`.
+Output: `releases/spelunkr-tv-guide-v2.1.9-roku.zip` and its SHA-256 sidecar. The ZIP holds `manifest`, `source`, `components` and `images` at its root; SVG/GIF sources, docs and tools are left out. The version comes from `manifest`.
 
 ## Source archive
 
@@ -44,7 +44,7 @@ python tools/build_store_icon.py --splash
 
 ## Themes and weather icons
 
-`tools/build_themes.py` draws the backgrounds, headers and rounded panel frames for the Glass, Neon, Spelunkr Neon and Channel Color themes into `images/themes/`; each theme's colours live in `components/Themes.brs`. `tools/build_weather_icons.py` draws the header's weather icons into `images/weather/`. Both need Pillow.
+`tools/build_themes.py` draws the backgrounds, headers and rounded panel frames for the Glass, Neon, Spelunkr Neon, Christmas and Channel Color themes into `images/themes/`, including the Christmas header bulbs and snowflake sprite; each theme's colours and snow animation live in `components/Themes.brs`. `tools/build_weather_icons.py` draws the header's weather icons into `images/weather/`. Both need Pillow.
 
 ## Broadcast timing
 
@@ -86,8 +86,8 @@ The BrighterScript compiler catches syntax and reserved-word errors off-device:
 npx -p brighterscript bsc --rootDir . --files "manifest" "source/**/*" "components/**/*" --createPackage false
 ```
 
-Remote focus, video decoding and layout still need a Roku device.
+Remote behavior, video decoding and layout still need a Roku device. In 2.1.9, confirm an install with no introduction marker starts in Christmas even when a different theme was already saved. Change the theme afterward, relaunch, and confirm it remains selected; manually choosing Christmas should also mark the introduction as handled. Confirm directional hints say BROWSE. Check the Christmas palette and lights, snowfall visibility, and pause behavior in the directory and full-screen playback. Also check the 30-minute past-time limit, OK tuning for the currently airing listing, details/reminders for other listings, channel paging and on-device layout.
 
 ## Shared README style
 
-The README follows the same layout as the developer's other apps: centered icon/title/tagline, download table, install, features/controls, development/license, support and contact. `assets/contact-button.svg` and `assets/bitcoin.svg` share that style. The splash artwork is version-stamped from `manifest` with `python tools/build_store_icon.py --splash`; this command needs the original channel PNGs under `images/logos/`.
+The README follows the same layout as the developer's other apps: centered icon/title/tagline, download table, install, features/controls, development/license, support and contact. `assets/contact-button.svg` and `assets/bitcoin.svg` share that style. The splash artwork is version-stamped from `manifest` with `python tools/build_store_icon.py --splash`; this command needs the original channel PNGs under `images/logos/`. For this release, the splash screens are version-stamped 2.1.9; the home-screen and store icons remain unchanged.

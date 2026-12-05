@@ -1,11 +1,21 @@
 # Changelog
 
+## 2.2.0 (planned)
+
+- **Omnibus:** Its channel and fallback-rendered logo arrive through automatic lineup updates; also bundle the official pixel-art logo as a transparent 96×96 PNG, matching the live lineup's 32×32 grid and colors exactly.
+- **Spelunk:** Add a persistent SPelunk action to the full-screen channel overlay, above the program information panel. The remote `*` action jumps to a random channel; use it again to jump to another.
+
+## 2.1.9
+
+- **Guide browsing:** Keep the time cursor anchored to the browsed time while changing channels, prevent it from moving more than 30 minutes before live time, and show focus on the highlighted program rather than a separate cursor line. OK tunes the currently airing program or opens details and reminder actions for other listings; REW/FF page channel rows.
+- **Christmas theme:** Add an evergreen-and-cranberry palette, glowing red, green and warm-white header lights, and gently falling snow. The introduction appears once, respects an existing theme choice, and never switches the viewer's choice back later. Christmas remains available in the theme picker.
+- **Controls:** Use BROWSE for directional remote hints.
+
 ## 2.1.0 - November 29, 2026
 
 - Bundle all 39 current channel logos as local PNGs, generated from Spelunkr's official lineup pixel rows and verified pixel-for-pixel against the directory artwork.
 - Prefer a bundled PNG when available. For channels without a bundled logo, render the official pixel rows in the background, publish results incrementally so logos fill in as they are ready, and cache them on the Roku. New lineup channels can show their logo without waiting for a program update or bundled PNG.
 - Match logo colors to Spelunkr's website renderer, including channel-specific shades and fixed palette tokens.
-- Test the no-icon fallback and mixed bundled/fallback builds on Roku; confirmed all icons appeared and were available immediately after restart from the local cache.
 - Update the splash screen to display version 2.1.0 and show the live channel count in the directory subtitle.
 - Update the in-app What's New panel and release metadata to 2.1.0.
 
