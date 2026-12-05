@@ -110,21 +110,33 @@ Press **Replay** in the guide (the **OPTIONS** button) for:
 
 
 
-#### Theme screenshot coverage
+#### Theme gallery
 
-The full-frame Classic guide screenshot above is the verified guide image in the prepared v2.1.9 set. Verified 2.1.9 guide captures for Glass, Neon, Spelunkr Neon, Christmas and Channel Color are not available here, so this README does not substitute directory or theme-picker views for guide screenshots.
+The headings use the exact six names from the theme picker. Classic, Glass, Neon and Spelunkr Neon are channel-directory captures, not guide screenshots. Christmas is shown selected in the theme picker—not in the guide, and this image does not verify snowfall. The only Channel Color directory candidate duplicates the Christmas directory capture, so it is not shown as a separate image.
 
-#### Directory examples
+##### Classic (default) — channel directory
 
-These are channel-directory views, not guide screenshots. Christmas and Channel Color remain selectable in the theme picker, but no verified directory captures for those two themes are included here.
+![Classic (default) theme channel directory](assets/screenshots/classic-directory.jpg)
 
-| Classic (default) | Glass |
-| --- | --- |
-| ![Classic theme channel directory](assets/screenshots/classic-directory.jpg) | ![Glass theme channel directory](assets/screenshots/theme-glass.jpg) |
+##### Glass — channel directory
 
-| Neon | Spelunkr Neon |
-| --- | --- |
-| ![Neon theme channel directory](assets/screenshots/theme-neon.jpg) | ![Spelunkr Neon theme channel directory](assets/screenshots/theme-spelunkr-neon.jpg) |
+![Glass theme channel directory](assets/screenshots/theme-glass.jpg)
+
+##### Neon — channel directory
+
+![Neon theme channel directory](assets/screenshots/theme-neon.jpg)
+
+##### Spelunkr Neon — channel directory
+
+![Spelunkr Neon theme channel directory](assets/screenshots/theme-spelunkr-neon.jpg)
+
+##### Christmas — theme picker
+
+![Christmas selected in the theme picker; not a guide screenshot](assets/store/v2.1.9/screenshot-6-christmas-theme-seasonal.png)
+
+##### Channel Color
+
+Channel Color remains available in the theme picker, but no distinct verified screenshot is included.
 
 ### The broadcast, as it airs
 
